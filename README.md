@@ -131,6 +131,12 @@ and `frame-src` (the script flags this). Bespoke forms that POST to
 `/api/contact` without including `partials/contact-fields.njk` need the
 widget block from that partial added by hand.
 
+Every build appends an engine block to `_site/_redirects` and `_site/_headers`
+(after the site's own `src/_redirects` / `src/_headers` lines, which win):
+301s from each page's no-slash URL and `/index.html` to the trailing-slash URL
+(the Workers asset layer would otherwise answer 307), and `X-Robots-Tag: noindex`
+on `*.jacklamond.workers.dev` only, so preview Workers stay out of Google.
+
 After content deploys (new pages, edited copy) ping IndexNow so Bing and the
 IndexNow-connected AI engines recrawl in minutes:
 
