@@ -127,6 +127,64 @@ module.exports = function (eleventyConfig) {
     walk((directories && directories.output) || (dir && dir.output) || "_site");
   });
 
+  // After the build, add two engine blocks to the output (the site's own
+  // src/_redirects and src/_headers lines stay first and win):
+  //  1. _redirects: a permanent 301 from every page's no-slash URL and its
+  //     /index.html to the canonical trailing-slash URL. Without these the
+  //     Workers asset layer answers with a temporary 307 (SEO audit 10 Nov 2026, E4).
+  //  2. _headers: X-Robots-Tag noindex on *.jacklamond.workers.dev only, so the
+  //     open preview Workers stay out of Google. The rule matches by host, so it
+  //     can never apply on a live domain.
+  eleventyConfig.on("eleventy.after", ({ directories, dir }) => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const out = (directories && directories.output) || (dir && dir.output) || "_site";
+    if (!fs.existsSync(path.join(out, "index.html"))) return;
+    const START = "# --- engine: start (generated, do not edit) ---";
+    const END = "# --- engine: end ---";
+    const writeBlock = (file, lines) => {
+      const p = path.join(out, file);
+      let own = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "";
+      const s = own.indexOf(START);
+      if (s !== -1) {
+        const e = own.indexOf(END, s);
+        own = own.slice(0, s) + (e === -1 ? "" : own.slice(e + END.length + 1));
+      }
+      own = own.replace(/\s*$/, "");
+      fs.writeFileSync(p, (own ? own + "\n\n" : "") + [START, ...lines, END].join("\n") + "\n");
+      return own;
+    };
+
+    // Pages: every folder in the output with an index.html (not the image cache).
+    const pages = [];
+    const walk = (d, rel) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        if (!e.isDirectory() || (rel === "" && e.name === "images")) continue;
+        const r = rel + "/" + e.name;
+        if (fs.existsSync(path.join(d, e.name, "index.html"))) pages.push(r);
+        walk(path.join(d, e.name), r);
+      }
+    };
+    walk(out, "");
+    const ownRedirects = fs.existsSync(path.join(out, "_redirects"))
+      ? fs.readFileSync(path.join(out, "_redirects"), "utf8").split(START)[0] : "";
+    const taken = new Set(
+      ownRedirects.split("\n").map((l) => l.trim().split(/\s+/)[0]).filter((s) => s && !s.startsWith("#")),
+    );
+    const rules = [];
+    const add = (from, to) => { if (!taken.has(from)) { taken.add(from); rules.push(`${from} ${to} 301`); } };
+    add("/index.html", "/");
+    for (const p of pages.sort()) {
+      const enc = p.split("/").map(encodeURIComponent).join("/");
+      add(enc, enc + "/");
+      add(enc + "/index.html", enc + "/");
+    }
+    // Cloudflare allows 2,000 static redirects per site.
+    if (taken.size > 2000) console.warn(`[engine] _redirects has ${taken.size} rules (Cloudflare limit 2,000)`);
+    writeBlock("_redirects", rules);
+    writeBlock("_headers", ["https://:worker.jacklamond.workers.dev/*", "  X-Robots-Tag: noindex"]);
+  });
+
   // The synced /components/ page is a dev-time reference sheet (placeholder
   // imagery, external avatar URLs, no canonical): keep it available under
   // `--serve` for development, but out of built/deployed output.
