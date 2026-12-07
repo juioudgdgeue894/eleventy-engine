@@ -29,7 +29,7 @@ const engineRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const syncBin = path.join(engineRoot, "bin", "sync.mjs");
 const pkgName = "@jacklamond/eleventy-engine";
 
-const only = process.argv.slice(2); // optional: limit to named dirs, e.g. `sync:all ivylounge.uk`
+const only = process.argv.slice(2); // optional: limit to named dirs, e.g. `sync:all example.co.uk`
 
 let synced = 0;
 for (const { name, dir } of siteDirs()) {

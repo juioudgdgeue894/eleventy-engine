@@ -29,7 +29,7 @@ const server = http.createServer(async (req, res) => {
     body: new URLSearchParams({ code, client_id: client.client_id, client_secret: client.client_secret, redirect_uri: redirect, grant_type: "authorization_code" }),
   })).json();
   if (!tok.refresh_token) {
-    res.end("Sign-in failed - go back to Claude.");
+    res.end("Sign-in failed - go back to the terminal.");
     console.log("FAILED:", tok.error || "no refresh token", tok.error_description || "");
     process.exit(1);
   }

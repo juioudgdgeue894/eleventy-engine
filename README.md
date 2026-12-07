@@ -12,7 +12,6 @@ Improve SEO/CSS/JS/components here once, publish a new version, and bump each si
 | `_includes/` | Layouts (`base`, `bare`, `post`) + all partials (the component library). |
 | `pages/` | Framework pages every site gets: 404, blog, feed, sitemap, robots, components catalog, legal pages, locations, thanks. |
 | `css/input.css` | Imports the site's `user.css`, then the Tailwind layers. |
-| `CLAUDE.shared.md` | Shared conventions, imported by each site's `CLAUDE.md`. |
 | `bin/sync.mjs` | `eleventy-engine-sync` — materialises the above into a consuming site. |
 | `bin/predeploy.mjs`, `bin/check-live.mjs`, `bin/deploy-production.mjs` | Deploy safety (see Deploys). |
 
@@ -20,9 +19,22 @@ Improve SEO/CSS/JS/components here once, publish a new version, and bump each si
 
 A client site depends on this package and runs `eleventy-engine-sync` on `postinstall` / `prebuild`
 (see the `eleventy-client-starter`). The sync copies layouts, partials, framework pages, the CSS
-mechanism file and the shared Claude rules into the site's `src/` (and `.engine/`). Those copies are
+mechanism file, Functions and Worker into the site. Those copies are
 **gitignored** in the site repo — so the site only ever commits its own content, and always rebuilds
 against the engine version pinned in its `package.json`. The same sync runs on every build.
+
+## Private install (from 7 Dec 2026)
+
+This repo is private. Sites install it from the GitHub API tarball of a tag, with a fine-grained
+token that can only read this repo's contents:
+
+- Mac: the token sits in the user `~/.npmrc` as `//api.github.com/:_authToken=...` (set it with
+  `npm config set "//api.github.com/:_authToken" "$(pbpaste)"` after copying it; never commit it).
+- GitHub Actions: each site repo has an `ENGINE_TOKEN` secret, and its workflows run
+  `npm config set "//api.github.com/:_authToken" "$ENGINE_TOKEN"` before `npm ci`.
+
+Without the token the install fails with a 404. The site conventions file is no longer part of
+this package; it lives only in Jack's Drive.
 
 ## Deploys (from v1.23.0)
 
@@ -60,8 +72,9 @@ npm run release -- patch -m "fix collapsed menu bar"
 
 `release` (see `bin/release.mjs`) bumps `version`, commits the working tree, creates `vX.Y.Z` and
 **pushes the tag** to origin (sites install from the tag tarball at
-`…/archive/refs/tags/vX.Y.Z.tar.gz` — plain HTTPS, no SSH/auth; avoid the `github:owner/repo#tag`
-shorthand, which resolves to git+ssh). It then bumps **every consuming site's** `package.json` to
+`https://api.github.com/repos/juioudgdgeue894/eleventy-engine/tarball/vX.Y.Z` — plain HTTPS, no SSH;
+avoid the `github:owner/repo#tag` shorthand, which resolves to git+ssh). The repo is **private**, so
+npm needs a read-only token for `api.github.com` (see *Private install*). It then bumps **every consuming site's** `package.json` to
 the new tag and runs `npm install` (re-syncing them).
 
 It does **not** commit/push the sites — review each, then commit + push (and confirm each site's
@@ -84,11 +97,11 @@ bump, no tag, no `npm install`:
 npm run sync:all
 ```
 
-This pushes the **local** engine's shared files (`_includes/`, `pages/`, `css/input.css`,
-`CLAUDE.shared.md`) straight into the `src/` of every sibling directory that depends on the
+This pushes the **local** engine's shared files (`_includes/`, `pages/`, `css/input.css`)
+straight into the `src/` of every sibling directory that depends on the
 engine (auto-discovered). Synced files are gitignored in the sites, so this never dirties their
 git trees — it's purely local preview. Limit to specific sites with
-`npm run sync:all -- ivylounge.uk drprivatedining.co.uk`.
+`npm run sync:all -- example.co.uk another-site.co.uk`.
 
 If a site's dev server (`npm run dev`) is already running, its watcher rebuilds on the spot.
 

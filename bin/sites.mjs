@@ -1,9 +1,11 @@
 /**
  * Where the fleet's site folders live, for release / sync-all / launch-platform.
  *
- * Sites sit at 40_Business/{Clients,Own Brands}/<name>/Site/<domain> and the
- * engine at 40_Business/Templates/eleventy-engine (layout from 2026-10-01).
- * Engine siblings (Templates/*) are included so the starter still counts.
+ * Drive layout (from 2026-11-21): the engine sits at
+ * My Drive/07 Systems/Code templates/eleventy-engine and sites at
+ * My Drive/01 Clients/<client>/Site/<domain>, My Drive/04 Company/<brand>/Site/<domain>
+ * and My Drive/05 Music and brands/Brands/<brand>/Site/<domain>.
+ * Engine siblings (Code templates/*) are included so the starter still counts.
  * Returns [{ name, dir }] where name is the site folder name (its domain).
  */
 import fs from "node:fs";
@@ -13,10 +15,10 @@ import { fileURLToPath } from "node:url";
 export const engineRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export function siteDirs() {
-  const business = path.resolve(engineRoot, "..", "..");
+  const drive = path.resolve(engineRoot, "..", "..", "..");
   const parents = [path.resolve(engineRoot, "..")];
-  for (const group of ["Clients", "Own Brands"]) {
-    const g = path.join(business, group);
+  for (const group of ["01 Clients", "04 Company", path.join("05 Music and brands", "Brands")]) {
+    const g = path.join(drive, group);
     if (!fs.existsSync(g)) continue;
     for (const c of fs.readdirSync(g, { withFileTypes: true }))
       if (c.isDirectory()) parents.push(path.join(g, c.name, "Site"));

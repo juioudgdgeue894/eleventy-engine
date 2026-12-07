@@ -12,7 +12,6 @@
  *   <engine>/pages/*          -> <site>/src/*            (framework pages)
  *   <engine>/css/input.css    -> <site>/src/css/input.css
  *   <engine>/functions/*      -> <site>/functions/*      (Cloudflare Pages Functions)
- *   <engine>/CLAUDE.shared.md -> <site>/.engine/CLAUDE.shared.md
  *
  * It never touches site-owned files: src/index.njk, src/_data/*, src/css/user.css,
  * src/images, src/fonts, src/posts.
@@ -60,10 +59,6 @@ if (fs.existsSync(workerDir)) {
   cp(workerDir, path.join(site, "worker"));
   copied += 1;
 }
-
-// 5. Shared Claude rules (imported by the site's CLAUDE.md)
-mkdirp(path.join(site, ".engine"));
-cp(path.join(engineRoot, "CLAUDE.shared.md"), path.join(site, ".engine", "CLAUDE.shared.md"));
 
 // 6. Guard: a Worker-with-assets site must route /api/* through the Worker.
 //    Browsers send `Sec-Fetch-Mode: navigate` on form submissions; without

@@ -6,7 +6,7 @@
 <meta name="generator" content="@jacklamond/eleventy-engine v{{ engineVersion }}" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 {#- Append the business name as a title suffix, unless the page title already
-   contains it (avoids "David Hughes … | David Hughes" duplication). -#}
+   contains it (avoids "Business Name … | Business Name" duplication). -#}
 {%- set _t = title or business.business_name -%}
 {%- set fullTitle = _t if (business.business_name in _t) else _t + " | " + business.business_name -%}
 <title>{{ fullTitle }}</title>
@@ -84,7 +84,7 @@
 {#- Chrome overrides: business.chrome.header / business.chrome.footer name a
    site-owned partial (e.g. "partials/mo-header.njk") to replace the engine
    chrome when CSS restyling isn't enough (mega menus, bespoke mastheads).
-   The override must honour the same functional contract — see CLAUDE.shared.md. -#}
+   The override must honour the same functional contract (skip link target, menu toggle, contact links). -#}
 {% if business.chrome and business.chrome.header %}{% include business.chrome.header %}{% else %}{% include "partials/header.njk" %}{% endif %}
 
 <main id="main-content">

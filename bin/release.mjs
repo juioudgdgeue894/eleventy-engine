@@ -8,7 +8,7 @@
  * Examples:
  *   npm run release -- patch -m "fix collapsed menu bar"
  *   npm run release -- 1.8.0 -m "new pricing component"
- *   npm run release -- minor --sites ivylounge.uk        # only roll out to one site
+ *   npm run release -- minor --sites example.co.uk       # only roll out to one site
  *   npm run release -- patch --engine-only               # publish the tag, touch no sites
  *   npm run release -- patch --dry-run                   # print the plan, change nothing
  *
@@ -16,7 +16,8 @@
  *   1. Bumps `version` in package.json (explicit semver, or patch/minor/major).
  *   2. Commits the engine working tree together with the bump.
  *   3. Creates tag vX.Y.Z and pushes THE TAG to origin — that's what sites install
- *      from (`archive/refs/tags/vX.Y.Z.tar.gz`). The branch is intentionally left
+ *      from (`api.github.com/repos/<owner>/eleventy-engine/tarball/vX.Y.Z`, private:
+ *      npm needs the read-only engine token, see README *Private install*). The branch is intentionally left
  *      alone; this repo releases via tags.
  *   4. For each consuming site: rewrites its engine tarball URL to the new tag and
  *      runs `npm install` (which re-syncs the shared files).
@@ -108,14 +109,17 @@ execFileSync("git", ["push", "origin", tag], { cwd: engineRoot, stdio: "inherit"
 console.log(`✓ pushed ${tag} to origin`);
 
 // ---- 4: roll out to sites ---------------------------------------------------
-const urlRe = /(eleventy-engine\/archive\/refs\/tags\/)v\d+\.\d+\.\d+(\.tar\.gz)/;
+// Current form (private repo, token-authenticated API tarball) plus the old public
+// archive form, which is migrated to the API form on the next release.
+const engineTarball = (t) => `https://api.github.com/repos/juioudgdgeue894/eleventy-engine/tarball/${t}`;
+const urlRe = /^https:\/\/(api\.github\.com\/repos\/juioudgdgeue894\/eleventy-engine\/tarball\/v\d+\.\d+\.\d+|github\.com\/juioudgdgeue894\/eleventy-engine\/archive\/refs\/tags\/v\d+\.\d+\.\d+\.tar\.gz)$/;
 const updated = [];
 for (const s of sites) {
   const raw = fs.readFileSync(s.sp, "utf8");
   const before = JSON.parse(raw)[s.field][pkgName];
   if (!urlRe.test(before)) { console.log(`  ↷ ${s.name}: skipped (not a tag tarball URL: ${before})`); continue; }
   const spkg = JSON.parse(raw);
-  spkg[s.field][pkgName] = before.replace(urlRe, `$1${tag}$2`);
+  spkg[s.field][pkgName] = engineTarball(tag);
   fs.writeFileSync(s.sp, JSON.stringify(spkg, null, 2) + "\n");
   console.log(`\n→ ${s.name}: ${tag} — installing…`);
   execFileSync("npm", ["install"], { cwd: s.dir, stdio: "inherit" });
