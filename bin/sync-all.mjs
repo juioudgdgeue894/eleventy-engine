@@ -49,4 +49,4 @@ for (const { name, dir } of siteDirs()) {
 }
 
 console.log(`\n[sync:all] pushed local engine (${JSON.parse(fs.readFileSync(path.join(engineRoot, "package.json"), "utf8")).version}) into ${synced} site(s).`);
-if (!synced) console.log("[sync:all] no consuming sites found under Clients/, Own Brands/ or Templates/.");
+if (!synced) console.log("[sync:all] no consuming sites found under 01 Clients/, 04 Company/, 05 Music and brands/Brands/ or the engine's own folder.");
