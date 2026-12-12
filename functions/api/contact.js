@@ -22,8 +22,8 @@
  *                       business.json (renders the widget) — setting the
  *                       secret without the site key rejects every human.
  *       CONTACT_ALLOW_LINKS — optional; set to any value to disable the
- *                       link-spam filter for sites whose customers genuinely
- *                       paste URLs into enquiries.
+ *                       link-spam and bare-domain filters for sites whose
+ *                       customers genuinely paste web addresses into enquiries.
  *       CONTACT_TEST_SECRET — optional; enables the Jack HQ daily synthetic
  *                       form check. A request whose X-Contact-Test header
  *                       matches runs the real pipeline but delivers to
@@ -48,6 +48,18 @@ const URL_RE = /(?:https?:\/\/|www\.)\S+/i;
 const SHORTENER_RE =
   /\b(?:tinyurl\.com|bit\.ly|t\.co|goo\.gl|is\.gd|cutt\.ly|rb\.gy|tiny\.cc|shorturl\.at|t\.ly|ow\.ly|buff\.ly|rebrand\.ly)\/\S+/i;
 const containsLink = (value) => URL_RE.test(value) || SHORTENER_RE.test(value);
+
+// Spam that gets past Turnstile (browser-driven or human farms) writes its web
+// address bare, e.g. "add it yourself here: touristroam.com", to dodge the
+// filter above. A bare domain on a common TLD, outside an email address, marks
+// the enquiry as suspect. Less certain than a full URL, so a suspect enquiry is
+// not thrown away: it goes only to CONTACT_ARCHIVE (Jack's form@ inbox) with
+// "[Filtered]" in the subject, never to the client. Email addresses are
+// stripped first so "me@gmail.com" never counts.
+const EMAIL_RE = /[^\s@<>()]+@[^\s@<>()]+/g;
+const BARE_DOMAIN_RE =
+  /(?:^|[^\w.@-])(?:[a-z0-9][a-z0-9-]*\.)+(?:com|net|org|info|biz|co|uk|io|ai|app|dev|site|online|store|shop|xyz|top|club|live|link|click|world|today|agency|digital|media|tech|cloud|space|website|ru|cn|de|fr|nl|eu)(?![\w-])/i;
+const containsBareDomain = (value) => BARE_DOMAIN_RE.test(value.replace(EMAIL_RE, " "));
 
 // Verify a Turnstile token with Cloudflare's siteverify endpoint.
 // Returns "pass" | "fail" | "error" (error = siteverify unreachable).
@@ -223,6 +235,17 @@ export async function onRequestPost(context) {
     );
   }
 
+  // Bare web address (see BARE_DOMAIN_RE): held back from the client. Real
+  // enquiries are never lost - the archive copy below still goes to Jack,
+  // marked [Filtered]. Test probes skip this so the monitor stays green.
+  const suspect =
+    !isTest &&
+    !env.CONTACT_ALLOW_LINKS &&
+    (containsBareDomain(message) || containsBareDomain(name));
+  if (suspect) {
+    console.log(`contact: filtered bare-domain submission from "${name}" <${email}>`);
+  }
+
   const text = `Name: ${name}\nEmail: ${email}\n\n${message}\n`;
   const html =
     `<h2>New website enquiry</h2>` +
@@ -232,6 +255,28 @@ export async function onRequestPost(context) {
     `<p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`;
 
   const hostname = new URL(request.url).hostname;
+
+  if (suspect) {
+    if (env.CONTACT_ARCHIVE) {
+      try {
+        await env.EMAIL.send({
+          to: env.CONTACT_ARCHIVE,
+          from,
+          replyTo: { email, name },
+          subject: `[${hostname}] [Filtered] New enquiry from ${name}`,
+          text: `Held back from the client: the message contains a bare web address.\nIf this is a real enquiry, forward it to ${to}.\n\n${text}`,
+          html:
+            `<p><strong>Held back from the client:</strong> the message contains a bare web address. ` +
+            `If this is a real enquiry, forward it to ${escapeHtml(to)}.</p>` +
+            html,
+        });
+      } catch {
+        // quarantine copy is best-effort, like the archive copy
+      }
+    }
+    return seeOther("/thanks/");
+  }
+
   try {
     await env.EMAIL.send({
       to,

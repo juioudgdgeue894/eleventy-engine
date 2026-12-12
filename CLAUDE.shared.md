@@ -480,6 +480,13 @@ The template targets WCAG 2.2 Level AA (Equality Act 2010 duty to make reasonabl
     real-time logs as `contact: dropped link-spam…`). Legit enquiries to a local
     business almost never contain links; if a site's customers genuinely do paste
     URLs, set the **`CONTACT_ALLOW_LINKS`** env var to any value to disable it.
+  - **Bare-domain filter** (on by default, v1.25.0) — a web address written without
+    http/www (e.g. "add it here: touristroam.com", on a common TLD, outside an email
+    address) marks the enquiry suspect. It is **held back from the client** and sent
+    only to `CONTACT_ARCHIVE` (form@jacklamond.co.uk) with `[Filtered]` in the subject,
+    so a real enquiry is never lost: forward it on if it's genuine. Added Dec 2026
+    for "Tourist" catalogue spam that was passing Turnstile and the honeypot.
+    `CONTACT_ALLOW_LINKS` turns this off too. The monitor's probes skip it.
   - **Cloudflare Turnstile** (per site; enabled on the whole fleet since July 2026)
     — the strongest layer, free, and usually invisible to humans. **Preferred setup:
     `npm run launch:platform -- <domain>`** from the engine repo automates all of it

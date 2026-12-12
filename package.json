@@ -19,7 +19,8 @@
     "sync:all": "node bin/sync-all.mjs",
     "release": "node bin/release.mjs",
     "launch:platform": "node bin/launch-platform.mjs",
-    "email:check": "node bin/email-check.mjs"
+    "email:check": "node bin/email-check.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "files": [
     "eleventy.js",
