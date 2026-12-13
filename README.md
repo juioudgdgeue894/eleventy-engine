@@ -12,7 +12,8 @@ Improve SEO/CSS/JS/components here once, publish a new version, and bump each si
 | `_includes/` | Layouts (`base`, `bare`, `post`) + all partials (the component library). |
 | `pages/` | Framework pages every site gets: 404, blog, feed, sitemap, robots, components catalog, legal pages, locations, thanks. |
 | `css/input.css` | Imports the site's `user.css`, then the Tailwind layers. |
-| `CLAUDE.shared.md` | Shared conventions, imported by each site's `CLAUDE.md`. |
+| `CLAUDE.shared.md` | Shared conventions (short: purpose, site-owned files, gotchas), imported by each site's `CLAUDE.md`. |
+| `docs/` | The detail those conventions link to (forms, compliance, building pages, launch checklist), synced to each site's `.engine/docs/`. |
 | `bin/sync.mjs` | `eleventy-engine-sync` — materialises the above into a consuming site. |
 | `bin/predeploy.mjs`, `bin/check-live.mjs`, `bin/deploy-production.mjs` | Deploy safety (see Deploys). |
 
