@@ -2,6 +2,9 @@
  * Where the fleet's site folders live, for release / sync-all / launch-platform / email:check.
  *
  * Layouts searched, newest first:
+ *   0. ~/Sites (from 14 Dec 2026): code lives only in GitHub, cloned flat on the Mac outside
+ *      Drive. When the engine's own folder sits in a folder named "Sites"
+ *      (e.g. ~/Sites/eleventy-engine), every sibling folder is a candidate.
  *   1. Google Drive (from 12 Dec 2026). The engine sits somewhere under "My Drive"
  *      (e.g. 07 Systems/Code templates/eleventy-engine) and sites sit at
  *      01 Clients/<client>/Site/<repo> and 04 Company/<brand>/Site/<repo>.
@@ -54,10 +57,14 @@ function findDriveRoot(from) {
 export function siteDirs({ root = engineRoot, env = process.env } = {}) {
   const found = [];
   const override = env.ENGINE_SITES_ROOT;
-  const drive = override ? null : findDriveRoot(root);
+  const flat = !override && path.basename(path.dirname(root)) === "Sites";
+  const drive = override || flat ? null : findDriveRoot(root);
 
   if (override) {
     found.push(...siteFoldersUnder(override), ...subdirs(override));
+  } else if (flat) {
+    // ~/Sites layout: the engine's siblings are the sites.
+    found.push(...subdirs(path.dirname(root)));
   } else if (drive) {
     for (const top of ["01 Clients", "04 Company", "05 Music and brands"]) {
       found.push(...siteFoldersUnder(path.join(drive, top)));

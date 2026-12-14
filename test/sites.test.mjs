@@ -1,4 +1,4 @@
-// Tests for bin/sites.mjs: the engine finds the fleet in the Drive and Jottacloud layouts.
+// Tests for bin/sites.mjs: the engine finds the fleet in the ~/Sites, Drive and Jottacloud layouts.
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -50,4 +50,17 @@ test("ENGINE_SITES_ROOT overrides the search", () => {
     "jojoballoons.co.uk",
     "morachd.co.uk",
   ]);
+});
+
+test("~/Sites layout: the engine's siblings, skipping Drive copies, dot-folders and node_modules", () => {
+  const r = tree([
+    "Sites/eleventy-engine",
+    "Sites/ardrossaesthetics.com",
+    "Sites/morachd.co.uk",
+    "Sites/morachd.co.uk (1)",
+    "Sites/.cache",
+    "Sites/node_modules",
+  ]);
+  const engine = path.join(r, "Sites/eleventy-engine");
+  assert.deepEqual(names(siteDirs({ root: engine, env: {} })), ["ardrossaesthetics.com", "morachd.co.uk"]);
 });
