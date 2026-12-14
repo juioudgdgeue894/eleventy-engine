@@ -110,9 +110,12 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.setUseGitIgnore(false);
 
   // Jottacloud sync leaves "<name>(Jack's conflicted copy <date>).<ext>" files
-  // beside the originals. Never build them, and clear any that landed in the
-  // output folder (where a deploy would publish them as duplicate pages).
+  // beside the originals, and Google Drive leaves "<name> (1).<ext>" copies.
+  // Never build them, and clear any that landed in the output folder (where a
+  // deploy would publish them as duplicate pages).
   eleventyConfig.ignores.add("**/*conflicted copy*");
+  for (let n = 1; n <= 9; n++) eleventyConfig.ignores.add(`**/* \\(${n}\\).*`);
+  const strayCopy = (name) => name.includes("conflicted copy") || / \(\d+\)(\.[^.]+)?$/.test(name);
   eleventyConfig.on("eleventy.before", ({ directories, dir }) => {
     const fs = require("node:fs");
     const path = require("node:path");
@@ -120,7 +123,7 @@ module.exports = function (eleventyConfig) {
       if (!fs.existsSync(d)) return;
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, e.name);
-        if (e.name.includes("conflicted copy")) fs.rmSync(p, { recursive: true, force: true });
+        if (strayCopy(e.name)) fs.rmSync(p, { recursive: true, force: true });
         else if (e.isDirectory()) walk(p);
       }
     };
