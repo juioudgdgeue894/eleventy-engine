@@ -32,6 +32,7 @@
     "functions/",
     "worker/",
     "CLAUDE.shared.md",
+    "docs/",
     "README.md"
   ],
   "engines": {
